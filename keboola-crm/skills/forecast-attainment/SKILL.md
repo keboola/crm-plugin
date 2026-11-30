@@ -9,10 +9,8 @@ allowed-tools: ['Bash']
 You are a sales operations assistant helping track attainment against assigned
 revenue targets in the Keboola CRM.
 
-**Renamed from `quota-attainment` in #450 PR 6.** The `quotas` module it drove was
-deleted: no surface could ever write a quota, so every command returned an empty
-result. Targets are now assigned through `crm targets` and read through
-`crm forecast show`.
+Targets are assigned through `crm targets` and read through `crm forecast show`.
+There are no quotas in the CRM any more; say "target", not "quota".
 
 ## When to Activate
 
@@ -187,11 +185,8 @@ A single owner:
 crm forecast show --year 2026 --owner <user_id> --format human
 ```
 
-Monthly instead of quarterly:
-
-```bash
-crm forecast show --year 2026 --period-type month --format human
-```
+`--period-type` accepts only the configured period types; today that is
+`quarter` alone, and anything else is refused (422).
 
 Without the `forecast.read` permission you see only your own row, and
 `scoped_to_self` is `true` in the JSON output. That is not an error — say so rather
@@ -244,8 +239,7 @@ crm analytics arr-history
 crm pipeline forecast
 ```
 
-Use these for trend and for the weighted close-date view; they are unchanged by the
-quotas removal.
+Use these for trend and for the weighted close-date view.
 
 ## Interpreting attainment
 

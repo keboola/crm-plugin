@@ -67,7 +67,7 @@ crm opportunities create
 Set:
 - Type: **always pass `--opportunity-type`** (a code from `enums.opportunity_type` of `/api/config/public`; the command refuses to run without it unless `--predecessor-order` / `--amended-order` implies it, and the API rejects a type-less opportunity)
 - Stage: **Discovery** (all new opportunities start here)
-- Probability: **20%**
+- Probability: set by the stage from server configuration; read it off the created opportunity, never type one in
 - Link to the correct account
 - Set close date and ACV
 
@@ -105,7 +105,7 @@ Present a summary to the user:
 - **Stage**: Always starts at its type's entry stage (`opportunity_type_stages` in `/api/config/public` — Discovery for New Business; Existing-Business types skip ahead). The API refuses any later open stage on create (`create_stage_not_entry`); advance with `crm opportunities update-stage`, where the gates apply. Only an admin may create a deal directly in Closed Won / Closed Lost (backfill).
 - **Territory**: Auto-assigned based on account HQ country.
 - **MEDDPICC**: All 8 components should have at least placeholder entries.
-- **Close date**: Should be realistic (typically 3-9 months from Discovery).
+- **Close date**: Should be realistic for the deal's sales cycle.
 
 ## Example Prompts
 

@@ -82,8 +82,19 @@ Map the deal timeline:
 ### Step 5: Record the Loss Analysis
 
 ```bash
+# Interactive: prompts for each field
 crm opportunities close-lost <opportunity_id>
+
+# Non-interactive: every field given
+crm opportunities close-lost <opportunity_id> \
+  --reason competition --competitor "Fivetran" --relationship nurture \
+  --analysis "Lost to an existing Fivetran investment and a strong IT champion. Engage IT by the demo stage." \
+  --confirm
 ```
+
+`--reason` is one of `price`, `product_fit`, `competition`, `timing`,
+`no_decision`, `champion_left`, `other`; `--relationship` is `maintain`,
+`nurture` or `dead`.
 
 **A deal that was Closed Won also cancels its Order.** Moving it to Closed
 Lost needs a `--change-reason`, and the server cancels the deal's active Order

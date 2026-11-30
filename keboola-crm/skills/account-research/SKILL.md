@@ -1,6 +1,6 @@
 ---
 name: account-research
-description: Research an account using registry data and enrichment to prepare for sales engagement. Gathers company information, identifies key stakeholders, determines segmentation, and suggests engagement strategy. Activates when users want to research a company, prepare for a first call, or enrich account data.
+description: Research and enrich an account — AI company research, registry lookup (BRIS, D&B), firmographic validation and account update, stakeholders, segment, territory and engagement strategy. Activates when users want to research a company, prepare for a first call, look up a registry, or validate or enrich account data.
 allowed-tools: ['Bash']
 ---
 
@@ -16,6 +16,8 @@ This skill activates when the user wants to:
 - Understand an account's business and key people
 - Determine account segmentation and territory
 - Prepare for initial outreach to a prospect
+- Look up a company in the business registries
+- Validate firmographics (industry, employee count, HQ) and update the account
 
 ## Step-by-Step Workflow
 
@@ -49,10 +51,17 @@ If telemetry returns linked organizations or contacts list returns active stakeh
 ### Step 3: Run Account Research (when external signal is needed)
 
 ```bash
-crm research company <company_name>
+crm research company --name "<company_name>" [--country <CC>]   # AI research (Perplexity)
+crm research registry --name "<company_name>" --country <CC>    # official registry: BRIS (EU), D&B (non-EU)
 ```
 
-This command pulls data from company registries and enrichment sources. Review the results for:
+AI research covers what the company does, financials and funding (public),
+technology stack, recent news (acquisitions, leadership changes, launches), key
+people and competitors. Verify it before it reaches the CRM. The registry lookup
+gives the official name, registration number, registered address, legal form and
+status (active, dissolved, in liquidation).
+
+Review the results for:
 
 - **Company basics**: Legal name, founded date, registration number
 - **Size indicators**: Employee count, revenue (if available)
@@ -60,17 +69,28 @@ This command pulls data from company registries and enrichment sources. Review t
 - **Industry**: Sector classification
 - **Key people**: Executives and their titles
 
+### Step 3b: Validate and Update Firmographics (enrichment)
+
+Cross-check the CRM record against research and registry results — company name,
+employee count, industry, HQ country, website — and flag discrepancies:
+
+- Employee counts that differ materially: find out which source is more current
+- A recent acquisition, rename or relocation (a new HQ country may change the territory)
+
+Propose each change to the user with its source (AI research, BRIS, D&B) and its
+effect on segment or territory. Only after they confirm:
+
+```bash
+crm accounts update <account_id> --employee-count <n> --industry "<industry>" \
+  --website <url> --hq-country <country>
+```
+
+Report what changed with sources, the gaps that remain, and a confidence level
+(High / Medium / Low) per data point.
+
 ### Step 4: Determine Segmentation
 
-Based on employee count and expected ACV:
-
-| Segment | Employees | ACV Target | Engagement Model |
-|---------|-----------|------------|------------------|
-| Enterprise | 2000+ | $200K+ | High-touch, executive sponsorship |
-| Strategic Mid-Market | 500-1999 | $75-200K | Consultative, multi-stakeholder |
-| Core Mid-Market | 200-499 | $70K min | Efficient, value-led |
-
-If the company has fewer than 200 employees, flag that it may not meet the minimum deal size requirements.
+Segment the account by employee count and expected ACV as the Rules of Engagement V3 define it (`docs/reference/Keboola CRM Rules of Engagement_V3.pdf`): Enterprise, Strategic Mid-Market or Core Mid-Market. The bands and target deal sizes are RoE guidance; the CRM does not enforce them. If the company looks small for the segment you expect, flag that it may fall short of the RoE target deal size (the CRM does not block smaller deals).
 
 ### Step 5: Territory Assignment
 
@@ -144,6 +164,8 @@ Present a structured brief:
 - "Research Acme Corp before my call tomorrow"
 - "What can you tell me about account 15?"
 - "Enrich the data for BigTech Inc"
+- "Validate the employee count for account 15 — it seems outdated"
+- "Look up the company registration for DataCo"
 - "/account-research 15"
 - "Look up information on DataCo before our first meeting"
 - "Who should I talk to at account 23?"

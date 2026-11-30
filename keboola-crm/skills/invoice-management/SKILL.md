@@ -1,6 +1,6 @@
 ---
 name: invoice-management
-description: Manage invoicing workflows — create invoices, send to customers, record payments, void, export to CSV, run aging reports, manage billing schedules, and issue credit notes. Activates when users need to work with invoices, billing, payments, or credit notes.
+description: Work with invoices the accounting systems (ABRA Flexi, Xero) issue and the CRM mirrors — list and inspect invoices, record payments, void, export to CSV, run aging reports, manage billing schedules and credit notes. The CRM no longer creates invoices. Activates when users ask about invoices, billing, payments, overdue amounts or credit notes.
 allowed-tools: ['Bash']
 ---
 
@@ -11,7 +11,7 @@ You are a finance operations assistant helping manage invoices and billing in th
 ## When to Activate
 
 This skill activates when the user wants to:
-- Create or view an invoice
+- View an invoice (the CRM no longer creates them — they are issued in ABRA Flexi or Xero)
 - Send an invoice to a customer
 - Record a payment against an invoice
 - Void an invoice
@@ -19,13 +19,6 @@ This skill activates when the user wants to:
 - Run an aging report (overdue invoices)
 - View or manage billing schedules
 - Issue a credit note
-- **Generate invoices from activated Orders** (Phase A — order-driven
-  billing engine). The CRM walks every activated Order with
-  ``next_billing_date <= today``, computes the billing period from
-  ``Order.billing_cycle`` (annual / quarterly / monthly / one-off /
-  …), synthesises line items from ``OrderItems × months``, and
-  creates a draft Invoice with
-  ``billed_by_entity`` / ``period_start`` / ``period_end`` filled in.
 
 ## Order-driven invoicing (canonical flow)
 
@@ -62,7 +55,7 @@ The selection criteria the retired engine applied (all four had to hold):
 Determine which invoicing workflow the user needs:
 - **List/Search** — Find invoices by account, status, or date range
 - **Show Detail** — View full invoice details
-- **Create** — Generate a new invoice from a contract or manually
+- **Issue** — explain that invoices are issued in the accounting system (Step 4)
 - **Send** — Send invoice to customer via email
 - **Record Payment** — Mark an invoice as paid
 - **Void** — Cancel an invoice
@@ -75,6 +68,8 @@ Determine which invoicing workflow the user needs:
 
 ```bash
 crm invoices list
+crm invoices list --overdue-only --format human
+crm invoices list --account <account_id> --status <status>
 ```
 
 Key fields:
@@ -125,7 +120,7 @@ Before sending, verify:
 ### Step 6: Record a Payment
 
 ```bash
-crm invoices record-payment <invoice_id>
+crm invoices record-payment <invoice_id> --amount 5000 --date 2026-03-15 --method wire
 ```
 
 Capture:
@@ -140,7 +135,7 @@ If partial payment, note the remaining balance and follow-up date.
 ### Step 7: Void an Invoice
 
 ```bash
-crm invoices void <invoice_id>
+crm invoices void <invoice_id> --reason "Duplicate invoice issued in error"
 ```
 
 Voiding is appropriate when:
@@ -154,6 +149,7 @@ Voiding is appropriate when:
 
 ```bash
 crm invoices export
+crm invoices export --status overdue --output invoices.csv
 ```
 
 Export includes all invoice data for the specified period. Useful for:
@@ -165,6 +161,7 @@ Export includes all invoice data for the specified period. Useful for:
 
 ```bash
 crm invoices aging
+crm invoices aging --format human --format-type summary   # or --format-type table
 ```
 
 The aging report shows overdue invoices grouped by age:
@@ -185,6 +182,7 @@ Recommend follow-up actions for overdue invoices.
 
 ```bash
 crm invoices billing-schedules
+crm invoices billing-schedules --account <account_id>
 crm invoices billing-schedules --order ORDER_ID    # filter to one order
 ```
 
@@ -198,7 +196,7 @@ Billing schedules show:
 ### Step 11: Issue a Credit Note
 
 ```bash
-crm invoices create-credit-note
+crm invoices create-credit-note --invoice <invoice_id> --amount 5000 --reason "Partial refund for service downtime"
 ```
 
 A credit note is required when:
@@ -212,18 +210,15 @@ Capture:
 - Credit amount and reason
 - Whether to apply to next invoice or issue refund
 
-## Related RoE Rules
+## Related Rules
 
-- **Payment terms**: Standard is Net 30; Net 45/60 requires finance approval
-- **Overdue follow-up**: Finance team follows up at 7, 14, 30 days overdue
-- **Credit notes**: Must reference the original invoice; amounts over $10K require CFO approval
-- **Voiding**: Invoices older than 90 days cannot be voided without finance director approval
-- **Export schedule**: Monthly export by the 5th business day for accounting close
+- **Payment terms**: a picklist (Net 14, Net 30, Net 60); a proposal needs them set on the Commercials tab before acceptance
+- **Credit notes**: must reference the original invoice (`crm invoices create-credit-note --invoice <invoice_id>`)
 
 ## Example Prompts
 
 - "Show me all unpaid invoices for Acme Corp"
-- "Create an invoice for contract 15, Q1 billing"
+- "Has the Q1 invoice for order 15 been issued yet?"
 - "Record a payment of $75,000 for invoice 203"
 - "Void invoice 198, it was a duplicate"
 - "Export all invoices from January"

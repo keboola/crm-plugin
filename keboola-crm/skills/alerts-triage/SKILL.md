@@ -43,7 +43,7 @@ crm alerts list --scope all                        # everyone's alerts (manager/
 crm alerts list --object-type opportunity --object-id <opp_id>  # every alert on one object
 ```
 
-**Who sees what (#2265, #2268 re-plan):** every alert type goes to a configured recipient set — user roles and/or the record's current owner (`crm alerts routing list`, admins change it with `crm alerts routing set <type> --role vp --owner`). By default an alert list, summary and `resolve-all` cover only alerts routed to the current user. `--scope all` is for management roles. `--object-type` + `--object-id` lists every alert on one opportunity, account or order for anyone. There is ONE alert per deal and problem, shared by its recipients: only a recipient may resolve or reopen it (403 otherwise — a management role is not enough unless its role is routed); each alert in the JSON says whether you may (`can_resolve` / `can_reopen`) and who it goes to (`recipients_label`, each routed role by its own role name, e.g. `VP`, `Owner + VP + RevOps` — never call it "CRO": the role is VP).
+**Who sees what (#2265, #2268 re-plan):** every alert type goes to a configured recipient set — user roles and/or the record's current owner (`crm alerts routing list`, admins change it with `crm alerts routing set <type> --role vp`, adding the `--owner` switch to include the record's owner). By default an alert list, summary and `resolve-all` cover only alerts routed to the current user. `--scope all` is for management roles. `--object-type` + `--object-id` lists every alert on one opportunity, account or order for anyone. There is ONE alert per deal and problem, shared by its recipients: only a recipient may resolve or reopen it (403 otherwise — a management role is not enough unless its role is routed); each alert in the JSON says whether you may (`can_resolve` / `can_reopen`) and who it goes to (`recipients_label`, each routed role by its own role name, e.g. `VP`, `Owner + VP + RevOps` — never call it "CRO": the role is VP).
 
 **Legacy detection rules are off by default.** The scheduled rules (stalled, no_followup, incomplete_meddpicc, ...) run only when an administrator switches their type on (Settings → Alerts & Recipients, `crm alerts routing enable <type>`; every type is off until then, there is no server default; `crm alerts routing list` shows each type's state), and those legacy types go to nobody until an admin routes them (recipients have no default: a type goes to exactly the roles / owner set for it) — they show only under `--scope all` or object-scoped, and nobody can resolve them until an admin routes the type. An empty list is therefore normal; do not tell the user "everything is healthy" from an empty alert list — check the pipeline too (Step 5d).
 
@@ -60,7 +60,7 @@ Alerts are categorized by severity:
 | Severity | Meaning | Response Time |
 |----------|---------|---------------|
 | **Critical** | Immediate action required — deal at risk, major issue | Same day |
-| **High** | Important — needs attention within 24-48 hours | 1-2 days |
+| **High** | Important — needs attention soon after the Critical ones | After Critical alerts |
 | **Medium** | Notable — should be addressed this week | This week |
 
 For each alert, note:
@@ -150,34 +150,34 @@ Based on triage results, prioritize:
 
 ### Step 6: Alert Types Reference
 
-Common CRM alert types and recommended actions:
+Do not rely on a hand-kept list of alert types or their thresholds: both live in
+the product. Each alert in `crm alerts list` carries its type and a message
+saying what raised it. An administrator can list every type, whether it runs,
+who it goes to, and its `description` with `crm alerts routing list` (requires
+`users.manage`). The day counts and percentages behind the rules (for example
+the stalled and no-progression windows) are server configuration — read them
+from the alert's message, never quote a number from memory.
 
-| Alert Type | Description | Recommended Action |
-|-----------|-------------|-------------------|
-| **Stalled Deal** | Opportunity with no activity for 14+ days | Contact the customer, update CRM |
-| **Close Date Passed** | Close date is in the past, deal still open | Update close date or close the deal |
-| **Stage Too Long** | Deal stuck in a stage beyond expected duration | Review blockers, consider downstage |
-| **MEDDPICC Gap** | Critical MEDDPICC component missing or incomplete | Schedule qualification meeting |
-| **No Champion** | Opportunity lacks an identified champion | Prioritize champion development |
-| **No EB Engagement** | Economic Buyer not yet engaged in Demo+ stage | Request EB meeting |
-| **Contract Expiring** | Contract expires within 90 days, no renewal started | Initiate renewal conversation |
-| **Low Pipeline Coverage** | Pipeline coverage below 2x quota gap | Increase prospecting activity |
-| **Large Deal Risk** | High-ACV deal showing risk indicators | Conduct deal review |
-| **Activity Drop** | Significant decrease in account activity | Re-engage customer contacts |
-| **Close Date Pushed** (`close_date_pushed`, VP) | Close date moved later at a watch stage | Read the reason in the alert; check `crm opportunities change-log` for a pattern of slips |
-| **ARR Decreased** (`arr_decreased`, VP) | ARR dropped by more than the configured percentage at a watch stage | Ask the owner what was removed or discounted |
-| **Stage Regressed** (`stage_regressed`, VP) | Deal moved back a stage (reason given; manager override flagged) | Review the reason with the owner |
-| **Close date passed** (`close_date_overdue`, VP) | Open deal whose close date is behind it | Move the close date (with a reason) or close the deal; it clears itself |
-| **No ARR after Demo** (`zero_arr_after_demo`, VP) | Deal of any type past Demo with no ARR (or ARR of zero or less) | Enter the ARR (or move the deal back); resolve only a zero-ARR deal its recipients accepted |
+Recommended actions for the alert families:
 
-## Related RoE Rules
+| Alert family | Recommended action |
+|---|---|
+| Stalled / no progression / no follow-up (`stalled`, `no_progression`, `no_followup`) | Contact the customer, log the activity, update the next step |
+| Qualification gaps (`incomplete_meddpicc`, `champion_not_tested`, `eb_engagement_stale`, `metrics_validation_stale`, ...) | Schedule a qualification conversation; see the `keboola-crm:meddpicc-review` skill |
+| Close date risk (`close_date_risk`, `unrealistic_close_date`) | Re-confirm the timeline with the champion |
+| **Close Date Pushed** (`close_date_pushed`, VP) | Read the reason in the alert; check `crm opportunities change-log` for a pattern of slips |
+| **ARR Decreased** (`arr_decreased`, VP) | Ask the owner what was removed or discounted |
+| **Stage Regressed** (`stage_regressed`, VP) | Review the reason with the owner |
+| **Close date passed** (`close_date_overdue`, VP) | Move the close date (with a reason) or close the deal; it clears itself |
+| **No ARR after Demo** (`zero_arr_after_demo`, VP) | Enter the ARR (or move the deal back); resolve only a zero-ARR deal its recipients accepted |
 
-- **Alert response**: Critical alerts must be handled (fixed or resolved) same day
-- **Stalled deal threshold**: 14 days with no activity triggers an alert
-- **Stage duration**: Discovery (max 60 days), Demo (max 45 days), Offer (max 30 days)
-- **Renewal alerts**: Triggered 90 days before contract expiry
-- **Pipeline coverage**: Alert triggered when coverage drops below 2x remaining quota
-- **MEDDPICC alerts**: Triggered when entering Demo stage with incomplete qualification
+## Triage Guidance
+
+- Handle (fix or resolve) critical alerts the same day.
+- Fix the deal rather than resolving the alert whenever you can: condition
+  alerts clear themselves once the deal is fixed.
+- An empty alert list is not proof of a healthy pipeline (most types are off
+  until an admin enables and routes them) — check the pipeline as well.
 
 ## Example Prompts
 

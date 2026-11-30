@@ -1,6 +1,6 @@
 ---
 name: log-activity
-description: The canonical playbook for capturing a GREAT activity record in the Keboola CRM — log a meeting/call/note, record who you met (people met / attendees), set when it actually happened (including backdating a meeting logged late), enrich or correct an already-logged activity in place, and link attendees to CRM contacts. Activates when the user wants to log/record/capture a meeting, call, demo, QBR, check-in or note; mentions "people met", "who attended", "attendees", "who was in the room"; wants to fix/correct/backdate an activity's date; or wants to add/remove people on an existing activity.
+description: Capture a great activity record in the Keboola CRM — log a meeting, call or note, record people met (attendees, auto-linked to contacts), set when it actually happened (backdating), and correct or enrich a logged activity in place. Activates on "log my meeting/call", "who attended", "people met", or fixing an activity's date or attendees.
 allowed-tools: ['Bash']
 ---
 

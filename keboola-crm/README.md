@@ -1,47 +1,17 @@
 # Keboola CRM Plugin for Claude Code
 
-A Claude Code plugin that helps sales reps, managers, and CS teams manage their CRM workflow using the Keboola CRM CLI. Provides role-based and task-based skills covering the full sales cycle from account research through deal close, invoicing, and revenue analytics. (A few contributor-only skills used when developing the CRM monorepo itself — e.g. `/architecture-brief` — are excluded from the public marketplace build.)
-
-## Available Skills
-
-### Role-Based Skills
-
-| Skill | Command | Description |
-|-------|---------|-------------|
-| `sales` | `/sales` | Sales rep workflow — meetings, pipeline, MEDDPICC, deal closing |
-| `cs` | `/cs` | Customer success — renewals, health monitoring, QBR prep |
-| `manager` | `/manager` | Sales manager — team pipeline, quotas, approvals |
-
-### Task-Based Skills
-
-| Skill | Command | Description |
-|-------|---------|-------------|
-| `new-opportunity` | `/new-opportunity` | Create and qualify a new opportunity with MEDDPICC |
-| `meddpicc-review` | `/meddpicc-review` | Review and improve MEDDPICC qualification scores |
-| `stage-transition` | `/stage-transition` | Advance opportunity through sales stages |
-| `pipeline-review` | `/pipeline-review` | Review pipeline health and forecast accuracy |
-| `account-research` | `/account-research` | Research account using registry + enrichment |
-| `deal-review` | `/deal-review` | Comprehensive deal review before stage gate |
-| `loss-analysis` | `/loss-analysis` | Capture structured loss analysis for lost deals |
-| `prep-meeting` | `/prep-meeting` | Prepare for customer meeting with full context |
-| `invoice-management` | `/invoice-management` | Manage invoices — create, send, payments, aging, credit notes |
-| `forecast-attainment` | `/forecast-attainment` | Track attainment against assigned targets and pipeline coverage |
-| `territory-management` | `/territory-management` | Manage territories — assignments, reassignment, auto-assign |
-| `competitive-intel` | `/competitive-intel` | Competitive intelligence — battlecards, pre-call briefs |
-| `discount-approval` | `/discount-approval` | Discount request and approval workflow with thresholds |
-| `account-enrichment` | `/account-enrichment` | Enrich accounts — Perplexity research, registry search, firmographics |
-| `revenue-analytics` | `/revenue-analytics` | Revenue analytics — ARR, waterfall, NRR, cohorts, dashboard |
-| `alerts-triage` | `/alerts-triage` | Triage alerts — list, resolve / reopen, summary, routing, daily routine |
-| `log-activity` | `/log-activity` | Capture a great activity record — log/edit a meeting or call, record people met (`--met`, auto-links to contacts), set the real date (`--at`), correct in place, link attendees |
-| `plaud-crm-call-import` | `/plaud-crm-call-import` | Import a Plaud recording as a `call` activity — transcript download, account/opportunity match, calendar attendees, fixed 7-section English write-up |
-| `architecture-brief` | `/architecture-brief` | Engineering, **monorepo only** (excluded from the public marketplace build): produce a structured brief (affected modules, files to open, cross-cutting concerns, related ADRs, testing strategy) for a CRM coding task. Pass an issue number or module name. |
+A Claude Code plugin that helps sales reps, managers and CS teams work in the
+Keboola CRM through the `crm` CLI: role skills (`sales`, `manager`, `cs`) and
+task skills from account research to deal close, orders, invoicing and revenue
+analytics.
 
 ## Prerequisites
 
-- [Claude Code](https://claude.ai/code) installed
-- Access to a Keboola CRM instance
+- [Claude Code](https://claude.ai/code)
+- Access to a Keboola CRM instance and its web app URL (ask your CRM admin)
+- [uv](https://docs.astral.sh/uv/) to install the CLI
 
-## Installation
+## Setup
 
 ### 1. Install the CRM CLI
 
@@ -49,111 +19,111 @@ A Claude Code plugin that helps sales reps, managers, and CS teams manage their 
 uv tool install <crm-app-url>/downloads/keboola_crm_cli-<VERSION>-py3-none-any.whl
 ```
 
-### 2. Configure the CLI
+`<crm-app-url>` is the base URL of the Keboola CRM web app.
+
+### 2. Create a token and configure the CLI
+
+Create a Personal Access Token in the CRM web app: **Settings > MCP & API >
+Advanced > Create Token**. Then:
 
 ```bash
-crm config init --api-url <your-crm-api-url> --token <your-pat-token>
+crm config init --api-url <crm-app-url> --api-token <PAT>
 ```
 
-To obtain a PAT token, ask your CRM admin or generate one from the CRM web UI under Settings > MCP & API.
+Run `crm config init` with no options to be prompted instead. The CLI also
+reads `CRM_API_URL` / `CRM_API_TOKEN` from the environment; the config file is
+`~/.crm.yaml`.
 
-Verify the connection:
+### 3. Verify
 
 ```bash
-crm doctor
+crm doctor     # connectivity and token
+crm auth me    # who you are: roles and permissions
 ```
 
-### 3. Install the Plugin
+If a command fails later, run `crm doctor` first.
 
-**Recommended: Install via Claude Code marketplace**
+### 4. Install the plugin
 
-In Claude Code, run:
+In Claude Code:
+
 ```
 /plugin marketplace add keboola/crm-plugin
 /plugin install keboola-crm
 ```
 
-`keboola/crm-plugin` is the **public** distribution repo, auto-synced from
-this monorepo on every CRM release — so customers without access to the
-private `keboola/crm` repo can install it. Pick up a newer version with:
+`keboola/crm-plugin` is the public distribution repo, synced from the CRM
+monorepo on every CRM release. Update with:
+
 ```
 /plugin marketplace update
 /plugin update keboola-crm
 ```
 
-**Alternative: Test locally without install** (contributors, from a monorepo checkout)
+Contributors can load the plugin from a checkout instead:
+`claude --plugin-dir ./plugins/keboola-crm`.
+
+## CLI reference
+
+Every `crm` command and flag is documented in the generated reference, which
+ships with the CLI:
 
 ```bash
-curl -sL <crm-app-url>/downloads/keboola-crm-plugin.tar.gz | tar xz
-claude --plugin-dir ./plugins/keboola-crm
+crm docs                    # group index
+crm docs --group orders     # one group
+crm docs --search renew     # search commands
+crm <command> --help
 ```
 
-### 4. Verify
+The same reference is in the repository at `docs/reference/cli.md`. This README
+deliberately keeps no command list of its own.
 
-In Claude Code, type `/keboola-crm:new-opportunity` or `/keboola-crm:pipeline-review`.
+## Skills
 
-All skills are namespaced: `/keboola-crm:<skill-name>`.
+The `skills/` directory is the source of truth; this list mirrors it. Every
+skill is invoked as `/keboola-crm:<name>`, or picked automatically from its
+description.
 
-## Usage Examples
+| Skill | What it does |
+|---|---|
+| `/keboola-crm:account-research` | Research and enrich an account: AI research, registry lookup, firmographics, stakeholders, segment |
+| `/keboola-crm:alerts-triage` | List, resolve and reopen alerts; routing; daily triage routine |
+| `/keboola-crm:architecture-brief` | Contributors only: planning brief for a coding task in the CRM repo (not in the public build) |
+| `/keboola-crm:competitive-intel` | Battlecards and pre-call competitive briefs |
+| `/keboola-crm:cs` | Customer success role: handovers, onboarding, health, business reviews, renewals |
+| `/keboola-crm:data-explorer` | Ad-hoc views and dashboards over CRM data from natural language |
+| `/keboola-crm:deal-review` | Full deal review before a stage gate or management review |
+| `/keboola-crm:discount-approval` | Request, approve or reject discounts through the tiered approval chain |
+| `/keboola-crm:forecast-attainment` | Attainment against assigned targets, coverage, assigning targets |
+| `/keboola-crm:invoice-management` | Invoices mirrored from ABRA Flexi / Xero: payments, aging, credit notes, export |
+| `/keboola-crm:invoicing-watch` | Finance operations: read-only check of Keboola's own invoicing (not in the public build) |
+| `/keboola-crm:log-activity` | Log or correct a meeting or call: people met, real date, edits in place |
+| `/keboola-crm:loss-analysis` | Structured loss analysis when a deal is lost |
+| `/keboola-crm:manager` | Sales manager / VP role: team pipeline, forecast, approvals, coaching |
+| `/keboola-crm:meddpicc-review` | MEDDPICC audit with scoring, gaps and the champion test |
+| `/keboola-crm:new-opportunity` | Create and qualify a new opportunity |
+| `/keboola-crm:pipeline-review` | Pipeline health, stalled deals, forecast categories |
+| `/keboola-crm:plaud-crm-call-import` | Import a Plaud recording as a `call` activity with a structured write-up |
+| `/keboola-crm:prep-meeting` | Prepare for a customer meeting: context, gaps, agenda |
+| `/keboola-crm:revenue-analytics` | ARR, waterfall, NRR, cohorts, forecast accuracy, rep performance |
+| `/keboola-crm:sales` | Sales rep role: daily routine, meetings, MEDDPICC evidence, closing, orders |
+| `/keboola-crm:stage-transition` | Check stage requirements and advance a deal |
+| `/keboola-crm:territory-management` | Territories, account assignment, reassignment requests |
+| `/keboola-crm:weekly-changelog` | Contributors only: preview and regenerate the weekly changelog (not in the public build) |
 
-```
-# Create a new opportunity
-/new-opportunity Acme Corp wants to replace their legacy ETL with Keboola, ~$150K ACV
+Business rules — stage probabilities, discount tier ceilings, alert windows,
+stage requirements — are server configuration. The skills read them from the
+CRM instead of restating them, so they stay correct when the configuration
+changes.
 
-# Review MEDDPICC for a deal
-/meddpicc-review Check the qualification for opportunity 42
+## Notes for agents using the CLI
 
-# Advance a deal stage
-/stage-transition Move opportunity 42 from Discovery to Demo
-
-# Pipeline review
-/pipeline-review Show me the Q2 forecast and pipeline gaps
-
-# Research an account
-/account-research Research Acme Corp before our first meeting
-
-# Deal review before stage gate
-/deal-review Full review of opportunity 42 before Demo stage
-
-# Capture loss analysis
-/loss-analysis Opportunity 42 was lost to Fivetran
-
-# Prepare for meeting
-/prep-meeting I have a call with Acme Corp tomorrow at 2pm
-
-# Invoice management
-/invoice-management Show unpaid invoices for Acme Corp
-
-# Quota attainment
-/forecast-attainment Am I on track to hit my number?
-
-# Territory management
-/territory-management Auto-assign the new account — HQ is in Germany
-
-# Competitive intelligence
-/competitive-intel Show me the Fivetran battlecard
-
-# Discount approval
-/discount-approval Request 15% discount on opportunity 42
-
-# Account enrichment
-/account-enrichment Research Acme Corp before our first meeting
-
-# Revenue analytics
-/revenue-analytics Show me current ARR by segment
-
-# Alert triage
-/alerts-triage Morning triage — what needs my attention today?
-```
-
-## Sales Methodology Reference
-
-This plugin enforces Keboola's Rules of Engagement:
-
-- **Stages**: Discovery (20%) -> Demo (30%) -> POC (60%, optional) -> Offer/Negotiation (90%) -> Closed Won (100%) / Closed Lost (0%) — probabilities are config-driven (`stage_probabilities`)
-- **Qualification**: Full MEDDPICC framework required for stage progression
-- **Minimum ACV**: $70K for Core Mid-Market, $75K for Strategic, $200K for Enterprise
-- **Territories**: NA, EMEA, APAC, LATAM (assigned by HQ country)
+- Share CRM links from the `url` field. `crm accounts get/list/search` and
+  `crm activities list/get/log/update` return `url`, the absolute web-app link to
+  that account or activity (an activity opens on its account's timeline). Give
+  the user that value verbatim; never assemble a link from the CRM URL and an ID.
+  An activity with no account has `url: null` and cannot be opened in the web app.
+- Always use CLI commands rather than direct API calls.
 
 ## License
 

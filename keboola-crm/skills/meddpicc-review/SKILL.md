@@ -84,7 +84,15 @@ Analyze each component against quality standards:
 #### Champion
 - **Good**: Named person with title, evidence of championship (introduced you to EB, shared internal information, advocated in meetings). Example: "Mike Johnson, Sr. Data Engineer — arranged meeting with CFO, shared internal budget timeline, presented our solution at their team standup."
 - **Weak**: Just a contact name without evidence of advocacy.
-- **Check**: Has the champion been tested? (Asked to do something and delivered?)
+- **Check**: Has the champion been tested? (Asked to do something and delivered?) `crm opportunities champion-test <opportunity_id>` shows the recorded test results.
+- **Champion test protocol** — all five need a documented "yes" before the champion counts as confirmed:
+  1. Has this person shared non-obvious internal dynamics (budget timing, competing projects, politics)?
+  2. Have they advocated for Keboola in internal meetings?
+  3. Have they coached you on addressing concerns or skeptical stakeholders?
+  4. Do they have a personal stake in the project succeeding?
+  5. Would they escalate to the Economic Buyer if the deal hit obstacles?
+
+  Any "no" or missing evidence means the designation is premature.
 
 #### Competition
 - **Good**: All alternatives listed with positioning. Must include status quo. Example: "1. Status quo (manual scripts) — risk: comfortable but unsustainable. 2. Fivetran — limited transformation. 3. DIY on Airflow — high TCO."

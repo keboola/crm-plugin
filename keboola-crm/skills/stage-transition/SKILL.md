@@ -1,6 +1,6 @@
 ---
 name: stage-transition
-description: Advance a sales opportunity through the sales stages (Discovery -> Demo -> Offer/Negotiation -> Closed Won). Validates all stage exit criteria, checks MEDDPICC completeness, and guides the rep through any gaps before allowing progression. Activates when users want to move a deal to the next stage, check stage readiness, or advance a deal.
+description: Advance a sales opportunity through the sales stages (Discovery -> Demo -> POC -> Offer/Negotiation -> Closed Won). Checks stage exit requirements and MEDDPICC, and guides the rep through gaps. Activates when users want to move a deal to the next stage, check stage readiness, or advance a deal.
 allowed-tools: ['Bash']
 ---
 
@@ -19,12 +19,17 @@ This skill activates when the user wants to:
 ## Sales Stage Flow
 
 ```
-Discovery (20%) --> Demo (30%) --> POC (60%, optional) --> Offer/Negotiation (90%) --> Closed Won (100%)
-                                                                                   \-> Closed Lost (0%)
+Discovery --> Demo --> POC (optional) --> Offer/Negotiation --> Closed Won
+                                                            \-> Closed Lost
 ```
 
-Probabilities are config-driven (`stage_probabilities` via `/api/config/public`);
-the numbers above are the defaults at the time of writing (#910).
+Each stage's probability is server configuration; it shows on the opportunity
+(`crm opportunities get`). Never quote a probability from memory.
+
+The authoritative, config-driven gates for a specific deal come from
+`crm opportunities stage-requirements <opportunity_id> --target-stage <stage>`.
+The checklists below are RoE coaching guidance on top of them — trust the
+command's output where the two differ.
 
 ## Step-by-Step Workflow
 
@@ -45,11 +50,11 @@ Identify the current stage and target stage.
 All of the following must be met:
 
 - [ ] **MEDDPICC components started** — All 8 components have at least initial entries
-- [ ] **Minimum ARR**: $70K+ identified and documented
+- [ ] **Deal size**: ARR identified and documented (RoE target $70K+ — guidance, the CRM does not enforce it)
 - [ ] **Compelling event**: Identified with a specific timeline (e.g., "Contract with current vendor expires Sept 30")
 - [ ] **Champion identified**: Named person with title, initial engagement documented
 - [ ] **Technical fit confirmed**: Customer's use case aligns with Keboola capabilities
-- [ ] **Pain identified**: Specific problem documented in customer's language (250+ chars — the configured `stage_pain_statement_min_chars` gate)
+- [ ] **Pain identified**: Specific problem documented in customer's language (at least the configured minimum length, `stage_pain_min_chars`, default 200)
 - [ ] **Next steps clear**: Demo agenda agreed with customer
 
 #### Demo -> Offer/Negotiation
@@ -61,7 +66,7 @@ All of the following must be met:
 - [ ] **Champion tested**: Champion was asked to do something and delivered (e.g., arranged EB meeting, shared internal docs)
 - [ ] **Decision criteria confirmed**: 3+ criteria documented and Keboola positioned favorably on top priorities
 - [ ] **Decision process stakeholders assigned**: Each decision process step should have stakeholders assigned. Use `crm opportunities add-decision-step <opp_id> --stakeholders <contact_id1,contact_id2>`
-- [ ] **Metrics validation date**: Must not be older than 30 days. Stale validation dates block the transition.
+- [ ] **Metrics validated recently**: the metrics validation date must fall within the configured window (`stage-requirements` prints the live number). Unmet, it blocks Demo -> Offer unless a stage-override holder waives it; the `metrics_validation_stale` alert flags the same gap separately.
 - [ ] **Technical validation completed**: POC, demo, or technical deep-dive completed successfully
 - [ ] **Competition mapped**: All alternatives documented with our positioning
 - [ ] **Commercial discussion started**: Customer aware of general pricing range
@@ -111,12 +116,9 @@ If NOT READY, provide a prioritized action plan with timeline.
 crm opportunities get <opportunity_id>
 ```
 
-Confirm the stage and probability have been updated correctly (defaults of
-the config-driven `stage_probabilities`, #910):
-- Discovery -> Demo: probability should be 30%
-- Demo -> POC: probability should be 60%
-- POC (or Demo) -> Offer: probability should be 90%
-- Offer -> Closed Won: probability should be 100%
+Confirm the stage changed and the probability moved to the new stage's
+configured value (read it from the output; do not check it against a remembered
+number).
 
 Provide next steps for the new stage.
 

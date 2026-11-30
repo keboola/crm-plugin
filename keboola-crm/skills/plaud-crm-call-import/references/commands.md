@@ -48,7 +48,7 @@ the calendar.
 ```bash
 crm auth me                                        # identity
 crm accounts search <name>                         # → account_id
-crm opportunities list --account-id <account_id>   # → opportunity_id
+crm opportunities list --account <account_id>      # → opportunity_id
 crm contacts search --email <email>                # existing contact?
 crm contacts list --account-id <account_id>        # all account contacts
 

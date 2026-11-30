@@ -59,6 +59,7 @@ Key health indicators:
 
 ```bash
 crm analytics arr-history
+crm analytics arr-history --months 12
 ```
 
 Historical ARR trends:
@@ -76,6 +77,7 @@ Present as a trend summary with:
 
 ```bash
 crm analytics waterfall
+crm analytics waterfall --quarter Q1 --year 2026
 ```
 
 Revenue waterfall breaks down ARR changes into components:
@@ -98,14 +100,12 @@ Key metrics derived:
 
 ```bash
 crm analytics nrr
+crm analytics nrr --trailing 8
 ```
 
 NRR shows how much revenue grows from the existing customer base (excluding new logos):
 
-- **NRR > 120%**: Excellent — strong expansion motion
-- **NRR 110-120%**: Good — healthy expansion offsetting churn
-- **NRR 100-110%**: Acceptable — modest expansion
-- **NRR < 100%**: Concerning — contraction and churn exceed expansion
+NRR above 100% means expansion outweighs churn and contraction; below 100% means contraction and churn exceed expansion. Compare against the company's NRR goal and prior periods; ask leadership for the current goal rather than quoting one from memory.
 
 Drill down by:
 - Segment (Enterprise typically has higher NRR)
@@ -117,6 +117,7 @@ Drill down by:
 
 ```bash
 crm analytics cohorts
+crm analytics cohorts --quarters 8
 ```
 
 Cohort analysis groups customers by their start date and tracks behavior over time:
@@ -133,6 +134,7 @@ Insights to surface:
 
 ```bash
 crm analytics forecast-accuracy
+crm analytics forecast-accuracy --quarters 6
 ```
 
 Compare historical forecasts to actual results:
@@ -142,20 +144,17 @@ Compare historical forecasts to actual results:
 - Accuracy by stage (which stage forecasts are most reliable?)
 - Accuracy by rep (who forecasts most accurately?)
 
-Benchmarks:
-- **>90% accuracy**: Excellent forecasting discipline
-- **80-90%**: Good, room for improvement
-- **<80%**: Needs process improvement
+Track accuracy over time and compare reps: a low or falling accuracy needs a process review, a consistently high one shows forecasting discipline.
 
 ### Step 8: Rep Performance
 
 ```bash
 crm analytics rep-performance
+crm analytics rep-performance --rep <rep_email> --quarter Q1 --year 2026
 ```
 
 Individual rep metrics:
 - Closed Won revenue (new + renewal + expansion)
-- Quota attainment %
 - Average deal size
 - Win rate (won / total decided)
 - Sales cycle length (days from creation to close)
@@ -179,7 +178,7 @@ The executive dashboard is a single-view summary of business health:
 2. **Pipeline**: Total pipeline value, weighted forecast, coverage ratio
 3. **Efficiency**: Win rate, sales cycle length, average deal size
 4. **Retention**: NRR, GRR, churn rate
-5. **Team**: Quota attainment distribution, headcount, capacity
+5. **Team**: attainment against targets (`crm forecast show`), headcount, capacity
 6. **Forecast**: Current quarter forecast vs. target
 
 ### Step 10: Create Revenue Snapshot
@@ -199,14 +198,13 @@ The snapshot records:
 - All ARR metrics
 - Pipeline state
 - Forecast numbers
-- Rep attainment standings
 
 ## Related RoE Rules
 
-- **Minimum ACV**: $70K for Core, $75K for Strategic, $200K for Enterprise
-- **Forecast methodology**: Weighted pipeline based on stage probabilities (Discovery 20%, Demo 30%, POC 60%, Offer 90% — config-driven `stage_probabilities`, #910)
-- **Quota targets**: Set annually, adjusted quarterly with VP approval
-- **NRR target**: Company goal of >110% NRR
+- **Target ACV** (RoE guidance, not enforced): $70K for Core, $75K for Strategic, $200K for Enterprise
+- **Forecast methodology**: weighted pipeline uses each stage's probability, which is server configuration — read the probability off the opportunity (`crm opportunities get`), never quote one from memory
+- **Attainment against targets**: rep performance does not include attainment; use `crm forecast show` (see the `keboola-crm:forecast-attainment` skill)
+- **NRR target**: set by company leadership; ask for the current goal rather than quoting one
 - **Reporting cadence**: Weekly pipeline review, monthly revenue review, quarterly board update
 
 ## Example Prompts

@@ -27,9 +27,10 @@ crm pipeline forecast
 crm opportunities list
 crm analytics dashboard
 crm analytics arr
+crm forecast show --year <fiscal_year> --format human   # actuals and pipeline against assigned targets
 ```
 
-`crm pipeline show` accepts `--owner <user_id>` and `--territory <code>` to scope the view to a specific rep or region. Deeper slices requested by the CRO audit (`--quarter`, `--type`, `--view`, `--csm-owner-id`, `--ending-within`, `--segment`) are not yet exposed — see the NOTE block in `crm pipeline show --help`. For now, fall back to `crm opportunities list` with `--stage`, `--owner`, `--account`, `--arr-min/--arr-max`, `--close-date-from/--close-date-to` to approximate them.
+`crm pipeline show` accepts `--owner <user_id>`, `--territory <code>` and `--type <opportunity_type>` to scope the view. There is no quarter or segment slice on it; use `crm opportunities list` with `--stage`, `--owner`, `--account`, `--arr-min/--arr-max`, `--close-date-from/--close-date-to` for those.
 
 Common scoped views that already work today:
 
@@ -40,7 +41,7 @@ crm pipeline show --owner user_123 --format human
 # Regional rollup
 crm pipeline show --territory EMEA --format human
 
-# Approximation of "this quarter's deals" until --quarter lands
+# This quarter's deals
 crm opportunities list --close-date-from 2026-04-01 --close-date-to 2026-06-30
 ```
 
@@ -50,7 +51,7 @@ Review the pipeline shape. A healthy pipeline should have:
 - **Discovery**: Largest number of deals (wide top of funnel)
 - **Demo**: Fewer than Discovery but healthy volume
 - **Offer/Negotiation**: Fewer still, but with high conversion likelihood
-- **Weighted pipeline**: Should be 3-4x the quota target
+- **Weighted pipeline**: Enough to cover the gap to the assigned target (`crm forecast show` reports attainment, gap and coverage)
 
 Flag issues:
 - **Inverted funnel**: More deals in later stages than earlier (pipeline generation problem)
@@ -59,10 +60,15 @@ Flag issues:
 
 ### Step 3: Identify Stalled Deals
 
-Look for opportunities that have been in the same stage for too long:
-- **Discovery**: > 30 days without progression
-- **Demo**: > 45 days without progression
-- **Offer/Negotiation**: > 30 days without progression
+Use the CRM's own staleness signal rather than a rule of thumb: the opportunity's
+stalled flag and the `stalled` / `no_progression` alerts (`crm alerts list --type stalled`).
+Their day windows are server configuration — do not quote a number. For a custom
+window or averages:
+
+```bash
+crm reports stale --days <n>
+crm analytics stage-duration
+```
 
 For each stalled deal:
 1. How long has it been in the current stage?
@@ -72,15 +78,13 @@ For each stalled deal:
 
 ### Step 4: Forecast Analysis
 
-Analyze the forecast by category:
-
-- **Commit**: Deals the rep is confident will close this period (should be in Offer stage or later, all MEDDPICC strong)
-- **Best Case**: Deals likely to close with favorable conditions (Demo or Offer stage, most MEDDPICC validated)
-- **Pipeline**: Deals in earlier stages contributing to future quarters
-- **Upside**: Deals that could close but are not yet committed
+Read the categories from `crm forecast show` (Closed Won, Commit, Best Case,
+Pipeline, each also weighted, per owner and period). A deal's category is decided
+by its stage alone (server configuration), not by the rep's call — so judge
+whether the stage, and therefore the category, is earned:
 
 Check:
-- Is the commit number realistic given the stage and MEDDPICC quality?
+- Is each Commit deal's stage backed by its MEDDPICC quality?
 - Are close dates being pushed repeatedly? (sandbagging or wishful thinking)
 - Is the weighted pipeline sufficient to cover the gap between commit and target?
 
@@ -89,10 +93,11 @@ Check:
 ```bash
 crm territory list
 crm reports forecast
+crm forecast show --year <fiscal_year> --owner <user_id>
 ```
 
 Review by territory:
-- Which territories are above/below quota pace?
+- Which reps or territories are behind their target pace?
 - Are there territory gaps in pipeline generation?
 - Any concentration risk (too much revenue from one account)?
 
@@ -119,7 +124,7 @@ Review any system-generated alerts:
 - Stale opportunities
 - Missing MEDDPICC components
 - Upcoming close dates with incomplete qualification
-- Contract renewals approaching
+- Close dates that have passed (`close_date_overdue`)
 
 ### Step 8: Generate Pipeline Report
 
@@ -157,7 +162,7 @@ Present a structured report:
 
 - "Show me my pipeline"
 - "How does the Q2 forecast look?"
-- "Do I have enough pipeline to hit quota?"
+- "Do I have enough pipeline to hit my target?"
 - "/pipeline-review"
 - "What deals are at risk of slipping?"
 - "Pipeline health check"

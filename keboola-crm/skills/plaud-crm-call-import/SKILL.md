@@ -1,25 +1,11 @@
 ---
 name: plaud-crm-call-import
 description: >-
-  The canonical way to get a past meeting or call into the Keboola CRM: import
-  its recording (from Plaud), download the transcript, and log it as a `call`
-  activity with a structured English write-up. Use this WHENEVER the user wants
-  to log/record a call or meeting to the CRM or write one up — e.g. "log
-  activities from meetings to CRM", "log my call with <customer>", "write up the
-  Bonami renewal call and put it in the CRM", "import today's Plaud recording",
-  "pull my latest recording into the CRM as a call activity", "turn my recorded
-  meeting into a CRM activity", or naming a recording by date. It finds the
-  recording in Plaud, downloads the transcript, resolves the CRM account +
-  opportunity, pulls the real attendees from Google Calendar, creates any
-  missing contacts, and writes notes in a fixed 7-section English template (When
-  / Participants / Key facts / Action points / Next steps / Customer sentiment /
-  Customer feedback & product requests). When the call surfaces product feedback
-  or feature requests, it also opens one Linear issue per request in the
-  "Product Feedback & Requests" team. Do NOT use it for scheduling a FUTURE
-  call, logging a bare manual note with nothing recorded to write up, querying
-  calls already logged,
-  prepping for an upcoming meeting, setting up/connecting the Plaud integration,
-  or just downloading a recording's audio — those belong to other tools.
+  Import a recorded call or meeting from Plaud into the Keboola CRM as a `call`
+  activity: find the recording, download the transcript, match account and
+  opportunity, resolve attendees from the calendar, write a fixed 7-section
+  English summary, and file product requests to Linear. Use for "log my call
+  with <customer>", "import today's Plaud recording". Not for future meetings.
 allowed-tools: ['Bash']
 ---
 
@@ -108,7 +94,7 @@ turns the JSON into `[mm:ss] Speaker N: text` lines.
 
 ```bash
 crm accounts search <name>                       # → account_id (acc/0011…)
-crm opportunities list --account-id <account_id> # → opportunity_id (006…)
+crm opportunities list --account <account_id>    # → opportunity_id (006…)
 ```
 
 - One open opportunity → use it. Multiple → pick by date overlap with the call,
@@ -126,13 +112,12 @@ Speaker 2", but the calendar knows the real names and emails.
 - The external attendees (non-`@keboola.com` emails) are your "people met". The
   internal Keboola attendee is almost always the rep/owner = Speaker who is
   presenting.
-- For each external attendee, check whether they're already a CRM contact:
-  `crm contacts search --email <email>`.
-  - **Exists** → it'll auto-link when you log with `--met`.
-  - **Missing** → create it: `crm accounts add-contact <account_id>
-    --first-name … --last-name … --email …`, then it links.
-- People merely *mentioned* in the call (not on the invite) are not attendees.
-  Capture them as `--met "Name <email>:mentioned"` only if the user wants them.
+- For each external attendee, check whether they're already a CRM contact
+  (`crm contacts search --email <email>`); create a missing one with
+  `crm accounts add-contact <account_id> --first-name … --last-name … --email …`.
+- How attendees are recorded (`--met` grammar and roles, auto-linking to
+  contacts, mentioned vs. met) follows the `keboola-crm:log-activity` skill —
+  read it rather than restating its rules here.
 
 If the calendar lookup is ambiguous or empty, ask the user who was on the call
 rather than guessing — a wrong contact link is worse than none.
@@ -300,8 +285,8 @@ crm activities log <account_id> \
   returns 409 and is safely skipped.
 - `--language` describes the **attached transcript** (cs if you kept the original
   Czech verbatim). The notes are always English regardless.
-- If an attendee was created as a contact *after* logging, link them with
-  `crm activities promote-mentions --activity <activity_id>`.
+- `--at` (the recording's local start time), `--met`, and fixing or enriching the
+  activity afterwards follow the `keboola-crm:log-activity` skill.
 
 ### 7. Route the feedback (one Linear issue per product request)
 

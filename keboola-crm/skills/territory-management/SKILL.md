@@ -59,7 +59,7 @@ Territory detail includes:
 - **Owner**: Primary rep and overlay resources
 - **Account count**: Total accounts, named accounts, active accounts
 - **Pipeline**: Total pipeline value by stage
-- **Performance**: Quota, attainment, win rate
+- **Performance**: attainment against targets (`crm forecast show`), win rate
 - **Top accounts**: Largest accounts by ACV
 
 ### Step 4: View Accounts in a Territory
@@ -82,26 +82,24 @@ Identify:
 
 #### CSM portfolio sub-view (post-sales ownership)
 
-CSM ownership is tracked separately from Sales ownership and from the geo territory itself. To carve out a CSM's book of business from within `crm accounts list`, use the dedicated CSM-owner filters:
+An account has one owner; after handover that owner is the CSM (there is no
+separate CSM-owner field). A CSM's book of business is therefore the accounts
+they own:
 
 ```bash
-# All accounts where a specific CSM owns the post-sales relationship
-crm accounts list --csm-owner-id <csm_user_id> --format human
+# All accounts a given CSM owns
+crm accounts list --owner <csm_user_id> --format human
 
-# Strategic-tagged subset of that CSM's portfolio
-crm accounts list --csm-owner-id <csm_user_id> --tag strategic
-
-# Accounts WITH any CSM assigned (post-handover state)
-crm accounts list --has-csm-owner
-
-# Unassigned CSM slot — surfaces accounts that should be on someone's book
-crm accounts list --no-csm-owner
+# Strategic-tagged subset of that portfolio
+crm accounts list --owner <csm_user_id> --tag strategic
 
 # Cross-cut: this territory + this CSM
-crm accounts list --territory EMEA --csm-owner-id <csm_user_id>
+crm accounts list --territory EMEA --owner <csm_user_id>
 ```
 
-Use `--no-csm-owner` weekly during territory reviews to spot accounts that have closed-won deals but no CSM yet — those are at handover-failure risk. The `--csm-owner-id` filter requires a user ID; capture yours via `crm auth me` and substitute it in.
+The CLI has no "no owner" filter. To spot customers without an owner during a
+territory review, list `crm accounts list --has-orders --format json` and look
+for an empty `owner_id`. Get your own user ID from `crm auth me`.
 
 ### Step 5: Set Territory Owner
 

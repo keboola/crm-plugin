@@ -1,6 +1,6 @@
 ---
 name: discount-approval
-description: Manage discount request and approval workflows — raise a discount as a Discount line or a line discount, list pending requests, approve or reject with notes, and apply the config-driven tiers (line-item discounts roll up into one aggregate request per opportunity, proposal or order, approved tier by tier from Tier 1 up to the tier its configured ceilings give, a higher tier able to approve on behalf with a reason; there is no opportunity-level percentage request). Activates when users need to request, review, or approve discounts on opportunities.
+description: Request, review, approve or reject discounts — raise a Discount line or a line discount, list pending requests, approve tier by tier (or on behalf with a reason), reject with notes. Activates when users want a discount on a deal, proposal or order, ask about discount policy, or need to decide pending discount requests.
 allowed-tools: ['Bash']
 ---
 
@@ -54,11 +54,14 @@ The request must include:
 - **Competitive context**: What alternatives the customer is considering and at what price
 - **Proposed terms**: Any offsetting terms (longer commitment, case study rights, referral agreement)
 
+**Never present a discount to the customer before it is approved** — an unapproved discount sets expectations the approvers may not honor. Watch the request with `crm discounts list --status pending`.
+
 ### Step 3: Discount Approval Thresholds
 
 Discounts require different approval levels based on the percentage. The
-ceilings are configuration (`discount_approval_tier_ceilings`, served by
-`/api/config/public`) — read them there, never quote a number from memory:
+ceilings are server configuration — never quote a number from memory. The tier a
+request needs is on the request (`crm discounts get <id>`); an admin can see
+each approver's tier and ceiling with `crm discounts approvers list`:
 
 | Discount Level | Approver Tier | Typical Justification |
 |---------------|---------------|----------------------|
@@ -104,11 +107,9 @@ contract value and always queued (no auto-approve):
 
 **Important rules:**
 - **No upper cap.** Every discount routes through the approval queue regardless of size — the Tier 3 (CFO / Deal Desk) approver can sign off on any discount the rep can justify. The earlier 50% hard reject was dropped per the deal-desk feedback round.
-- Tier ceilings are sourced from `settings.discount_approval_tier_ceilings` (override via `DISCOUNT_APPROVAL_TIER_CEILINGS` env var). The Settings → Discount Approvers admin tab is the source of truth for who sits on which tier (`crm discounts approvers list` shows each approver's tier and any warning, e.g. a Tier 1 approver with no employee record, so no team).
-- All discounts must be documented with business justification
-- Discounts are applied to ACV, not one-time fees
-- Multi-year commitments can justify higher discounts (e.g., 3-year = up to 15% without escalation)
-- Volume discounts follow a separate schedule
+- Tier ceilings are server configuration. The Settings → Discount Approvers admin tab is the source of truth for who sits on which tier (`crm discounts approvers list` shows each approver's tier, ceiling and any warning, e.g. a Tier 1 approver with no employee record, so no team).
+- All discounts must be documented with business justification.
+- A multi-year commitment is a legitimate justification, but it does not change which tier must approve.
 
 ### Step 4: List Pending Requests (Manager)
 
@@ -145,7 +146,7 @@ Before approving, verify:
 - The justification is legitimate and documented
 - The competitive pressure is real (not just a negotiation tactic)
 - Offsetting terms have been explored (longer term, case study, etc.)
-- The net ACV still meets the minimum threshold ($70K for Core, $75K for Strategic, $200K for Enterprise)
+- The net ACV still meets the RoE target for the segment ($70K Core, $75K Strategic, $200K Enterprise — coaching guidance, the CRM does not enforce it)
 - The discount does not set a bad precedent for the account or segment
 
 Add approval notes explaining:
@@ -192,12 +193,10 @@ After any discount action, summarize:
 
 ## Related RoE Rules
 
-- **Minimum ACV after discount**: $70K for Core, $75K for Strategic, $200K for Enterprise
-- **Approval chain**: two config-driven flows (#910). Every discount (a Discount line or a line discount) routes through the tier ladder `discount_approval_tier_ceilings` — Tier 1 (Sales Manager), Tier 2 (CRO), Tier 3 (CFO / Deal Desk) with no upper cap and no auto-approval. Read the live ceilings from `/api/config/public`.
+- **Target ACV after discount** (RoE guidance, not enforced): $70K for Core, $75K for Strategic, $200K for Enterprise
+- **Approval chain**: every discount (a Discount line or a line discount) routes through the configured tier ladder — Tier 1 (Sales Manager), Tier 2 (CRO), Tier 3 (CFO / Deal Desk) with no upper cap and no auto-approval.
 - **A discount cannot exceed the price**: a line discount above 100% is rejected with a 422 (#1104). "No upper cap" above is about *who approves* a deep discount, not about how large the number may be — at 100% the customer pays nothing, and beyond that we would be paying them. If a rep asks for more than 100%, they are describing something else (a credit, a rebate, a negative line item) — clarify what they mean rather than retrying the request.
-- **Multi-year offset**: 3-year commitment grants +5% discount flexibility
 - **No retroactive discounts**: Discounts apply to new/renewal terms only
-- **Discount stacking**: Cannot combine multiple discount programs (volume + competitive + strategic)
 - **Documentation**: All approved discounts must have written justification in the CRM
 - **Audit trail**: All discount requests and approvals are logged and auditable
 
