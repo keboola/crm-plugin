@@ -61,7 +61,9 @@ monorepo on every CRM release. Update with:
 ```
 
 Contributors can load the plugin from a checkout instead:
-`claude --plugin-dir ./plugins/keboola-crm`.
+`claude --plugin-dir ./plugins/keboola-crm`. Repo-development tools (PR
+review, release, architecture brief) live in a separate plugin,
+`plugins/keboola-crm-dev/`, which is never published.
 
 ## CLI reference
 
@@ -88,7 +90,6 @@ description.
 |---|---|
 | `/keboola-crm:account-research` | Research and enrich an account: AI research, registry lookup, firmographics, stakeholders, segment |
 | `/keboola-crm:alerts-triage` | List, resolve and reopen alerts; routing; daily triage routine |
-| `/keboola-crm:architecture-brief` | Contributors only: planning brief for a coding task in the CRM repo (not in the public build) |
 | `/keboola-crm:competitive-intel` | Battlecards and pre-call competitive briefs |
 | `/keboola-crm:cs` | Customer success role: handovers, onboarding, health, business reviews, renewals |
 | `/keboola-crm:data-explorer` | Ad-hoc views and dashboards over CRM data from natural language |
@@ -96,7 +97,6 @@ description.
 | `/keboola-crm:discount-approval` | Request, approve or reject discounts through the tiered approval chain |
 | `/keboola-crm:forecast-attainment` | Attainment against assigned targets, coverage, assigning targets |
 | `/keboola-crm:invoice-management` | Invoices mirrored from ABRA Flexi / Xero: payments, aging, credit notes, export |
-| `/keboola-crm:invoicing-watch` | Finance operations: read-only check of Keboola's own invoicing (not in the public build) |
 | `/keboola-crm:log-activity` | Log or correct a meeting or call: people met, real date, edits in place |
 | `/keboola-crm:loss-analysis` | Structured loss analysis when a deal is lost |
 | `/keboola-crm:manager` | Sales manager / VP role: team pipeline, forecast, approvals, coaching |
@@ -109,7 +109,6 @@ description.
 | `/keboola-crm:sales` | Sales rep role: daily routine, meetings, MEDDPICC evidence, closing, orders |
 | `/keboola-crm:stage-transition` | Check stage requirements and advance a deal |
 | `/keboola-crm:territory-management` | Territories, account assignment, reassignment requests |
-| `/keboola-crm:weekly-changelog` | Contributors only: preview and regenerate the weekly changelog (not in the public build) |
 
 Business rules — stage probabilities, discount tier ceilings, alert windows,
 stage requirements — are server configuration. The skills read them from the
