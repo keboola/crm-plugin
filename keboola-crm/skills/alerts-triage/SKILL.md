@@ -51,7 +51,7 @@ crm alerts list --object-type opportunity --object-id <opp_id>  # every alert on
 
 **Deal-condition alerts (#2268, #2270).** A daily check raises `close_date_overdue` (an open deal whose close date has passed, after a configured grace period — renewals included) and `zero_arr_after_demo` (a deal of any type — renewals and amendments included — past Demo with no ARR). Both are also re-checked when the deal is saved: fixing it clears the alert at once, and a save that causes one raises it for the next morning. One alert per deal and problem, routed to the VP role as set in Settings (the owner too if an admin routes the owner). The daily run sends each recipient one summary listing only the alerts NEW since the last check — `crm alerts list` shows everything still open. **Resolving** one of these accepts the deal as it is for everyone: it stays resolved (no new alert, no reminder) while the problem remains, and clears automatically once the deal is fixed (closed, close date moved forward, ARR entered) — so fix the deal rather than resolving when you can. `crm alerts reopen <alert_id>` undoes a resolve (no one is re-notified). A cleared alert cannot be resolved or reopened (409); if the problem returns, a fresh alert is raised. Each alert in the JSON carries `status` (`open` / `resolved` / `cleared`).
 
-`--type` (or its alias `--alert-type`) accepts a single value per call. Known rule types include `eb_engagement_stale`, `champion_not_tested`, `incomplete_meddpicc`, `close_date_risk`, `no_progression`, `stalled`, `no_followup`, the deal-change alerts `close_date_pushed`, `arr_decreased`, `stage_regressed`, and the deal-condition alerts `close_date_overdue`, `zero_arr_after_demo`.
+`--type` (or its alias `--alert-type`) accepts a single value per call. Known rule types include `eb_engagement_stale`, `champion_not_tested`, `incomplete_meddpicc`, `close_date_risk`, `no_progression`, `stalled`, `no_followup`, the deal-change alerts `close_date_pushed`, `arr_decreased`, `stage_regressed`, `closed_won_requirements_waived`, and the deal-condition alerts `close_date_overdue`, `zero_arr_after_demo`.
 
 A bundled `--for-csm` preset (one flag, multiple types) is requested by the CSM audit but not exposed by `GET /api/alerts` — see the NOTE block in `crm alerts list --help`. Until then, run the listing once per type or post-filter the JSON output with `jq`.
 
@@ -170,6 +170,7 @@ Recommended actions for the alert families:
 | **Stage Regressed** (`stage_regressed`, VP) | Review the reason with the owner |
 | **Close date passed** (`close_date_overdue`, VP) | Move the close date (with a reason) or close the deal; it clears itself |
 | **No ARR after Demo** (`zero_arr_after_demo`, VP) | Enter the ARR (or move the deal back); resolve only a zero-ARR deal its recipients accepted |
+| **Closed Won with waived requirements** (`closed_won_requirements_waived`, RevOps + VP) | A deal reached Closed Won past unmet stage requirements (Manager Override, or an order's activation). "Not approved" means the system waived some with nobody's approval (high severity). The text names the first few per group; `details.waived` and `crm opportunities change-log <opp_id>` list them all. Review with the approver or owner, then resolve; it never clears itself |
 
 ## Triage Guidance
 

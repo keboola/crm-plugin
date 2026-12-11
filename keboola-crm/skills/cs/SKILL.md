@@ -1017,6 +1017,9 @@ renewal does not count toward ARR. Always confirm signature before activating.
 A renewal signed outside the CRM needs `--client-signed-at YYYY-MM-DD` (the date
 on the signed document) — without it the server answers 422
 `client_signed_at_required`. Ask the user for the date; never infer it.
+Activating by hand also needs signature evidence on the order (a completed
+e-signature or an uploaded Signed Order document); without it the server answers
+422 `signature_evidence_required`. Never override that unless the user asks.
 
 ### Handling mid-term changes (amendments)
 

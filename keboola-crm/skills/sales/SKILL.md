@@ -56,7 +56,7 @@ The detailed playbooks live in the task skills; this skill adds only what is spe
 ## Rules of Engagement for reps
 
 1. **No duplicate accounts.** Always run `crm accounts search "<name>"` before `crm accounts create --name "<name>"`. If a match exists, use it.
-2. **Stage gates are enforced server-side.** `crm opportunities update-stage` refuses a move whose requirements are unmet; `crm opportunities stage-requirements <opp_id> --target-stage <stage>` lists them with the live, configured values. Do not try to work around a gate — only a stage-override holder can waive one, with a reason.
+2. **Stage gates are enforced server-side.** `crm opportunities update-stage` refuses a move whose requirements are unmet; `crm opportunities stage-requirements <opp_id> --target-stage <stage>` lists them with the live, configured values. Do not try to work around a gate — only a stage-override holder can waive one, with a reason. Each waived requirement is recorded with its approver (`crm opportunities change-log`), and a Closed Won that waived any alerts VP and RevOps.
 3. **Never present a discount to the customer before it is approved.** Every discount goes through the approval queue; see `keboola-crm:discount-approval`.
 4. **Log every customer interaction promptly**, the same day where you can, with the people met (`--met`) and, when logging late, the real date (`--at`). Unlogged or misdated activities make pipeline reviews and the "who we've met" graph unreliable.
 5. **Forecast categories follow the stage.** A deal's forecast category is decided by its stage (server configuration), not by the rep's call — so the stage must be earned. Do not move a deal forward to make the forecast look better.
@@ -193,7 +193,7 @@ Work through it in order:
 
 ```bash
 crm opportunities champion-test <opp_id>   # champion readiness (protocol in keboola-crm:meddpicc-review)
-crm opportunities checklist <opp_id>       # what still blocks close
+crm opportunities checklist <opp_id>       # blocking = the Closed Won gate; recommended never blocks
 crm opportunities proposal <opp_id>        # proposal brief from MEDDPICC and account data
 # discount, if any: keboola-crm:discount-approval
 crm opportunities stage-requirements <opp_id> --target-stage closed_won
@@ -217,6 +217,10 @@ crm orders get <order_id> --format human
 # Activate once signed. Signed outside the CRM (paper, by hand)? Pass the date on
 # the signed document — the server refuses (422 client_signed_at_required) when the
 # order has no signature date yet. Never guess it; ask the user.
+# The order also needs signature evidence: a completed e-signature or a Signed Order
+# document uploaded to it. Without it the server answers 422 signature_evidence_required;
+# upload the document or ask Admin or RevOps. Never pass --without-signature-evidence
+# unless the user asks for it and holds the permission.
 crm orders activate <order_id> --client-signed-at YYYY-MM-DD --format human
 ```
 

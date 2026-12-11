@@ -82,7 +82,9 @@ All of the following must be met:
 - [ ] **Contract signed**: Final contract executed
 
 ```bash
-# For Offer -> Closed Won, also run:
+# For Offer -> Closed Won, also run (its blocking items are the Closed Won
+# requirements; its recommended items never block; on a Closed Won deal it
+# shows what the close waived and who approved it):
 crm opportunities checklist <opportunity_id>
 ```
 
