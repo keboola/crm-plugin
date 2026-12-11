@@ -29,18 +29,20 @@ Opportunity (closed_won)
   -> activate_order                       (engine seeds next_billing_date,
                                            creates BillingSchedule, snapshots
                                            vat_rate from jurisdiction)
-  -> generate_invoices_for_due_orders     (cron / manual; creates draft
-                                           Invoice per due Order)
-  -> AR reviews + clicks Send             (status: draft -> sent)
+  -> daily accounting push                (where enabled for the order's
+                                           company, asks ABRA / Xero to issue
+                                           the invoice; the CRM mirrors the
+                                           document back)
   -> Customer pays                        (record-payment; status: paid)
 ```
 
 > **The CRM no longer issues invoices (#1340, ADR 2026-09-07).** ABRA Flexi
 > and Xero do, and the CRM mirrors each document back read-only.
-> `crm invoices generate-from-orders` is retired and answers 409; it is kept
-> registered only because #1349 re-points it at the ABRA push. The flow above
-> describes what the engine *used to* do and is retained for context on rows
-> created before the cutover.
+> The hand-called order-driven generation (its CLI command and endpoint) is
+> gone (#1762); there is no equivalent. Invoices are issued by the accounting
+> systems, through the daily accounting push where it is enabled for the
+> order's company. The flow above describes what the engine *used to*
+> do and is retained for context on rows created before the cutover.
 
 The selection criteria the retired engine applied (all four had to hold):
 1. ``status == 'activated'`` (not draft, not cancelled)
