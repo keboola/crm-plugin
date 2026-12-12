@@ -27,10 +27,12 @@ Create a Personal Access Token in the CRM web app: **Settings > MCP & API >
 Advanced > Create Token**. Then:
 
 ```bash
-crm config init --api-url <crm-app-url> --api-token <PAT>
+crm config init --api-url <crm-app-url>
 ```
 
-Run `crm config init` with no options to be prompted instead. The CLI also
+It prompts for the token and does not echo it. Do not pass the token as
+`--api-token`: it would end up in your shell history, and in an agent's
+transcript if an agent runs the command. The CLI also
 reads `CRM_API_URL` / `CRM_API_TOKEN` from the environment; the config file is
 `~/.crm.yaml`.
 
