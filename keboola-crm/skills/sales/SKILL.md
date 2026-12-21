@@ -187,6 +187,36 @@ Create a plan when an account becomes named and refresh it each quarter.
 
 ---
 
+## Deal money: currency and ARR
+
+Keboola sells in USD. Products carry USD list prices, and a deal's line items,
+its ARR and its total value are in the deal's `amount_currency` (USD).
+`invoicing_currency` only says which currency the invoice is issued in; it never
+changes what a price means. Selling in another currency is a business decision
+for Finance, RevOps and leadership, not something to work around in the CRM.
+
+- **A quote or barter in another currency (e.g. CZK) is converted to USD before
+  it is entered.** Never type a CZK figure as a USD price, and never set the USD
+  ARR equal to the CZK invoicing amount.
+  ```bash
+  crm exchange-rates list --currency USD   # ČNB fixing: CZK per `amount` USD, with valid_for date
+  ```
+  USD = CZK amount ÷ (rate ÷ amount). Name the rate and its `valid_for` date in
+  the proposal notes, and check the converted USD totals against the
+  source-currency figure before saving.
+- **Line items decide ARR.** A typed ARR is only an estimate for a deal with no
+  line items yet; the first line items or proposal sync replace it, and once a
+  deal has line items the server refuses a typed ARR (409
+  `arr_derived_from_line_items`). Change the line items, not the ARR.
+- **Read it back.** After saving line items or syncing a proposal, run
+  `crm opportunities get <opp_id>` and confirm `arr`, `total_value` and
+  `amount_currency`.
+- **Stage moves go through `crm opportunities update-stage`.** A refused move
+  exits non-zero and lists what is missing; read the output, never assume the
+  stage changed.
+
+---
+
 ## Approaching close
 
 Work through it in order:
