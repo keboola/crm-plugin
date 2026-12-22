@@ -94,7 +94,7 @@ crm notifications archive <id>               # out of the list for good; also ma
 ```
 
 1. List with `--status unread`. When the answer has a `next_cursor`, pass it as `--cursor` until there is none.
-2. Act on each one. `object_type` and `object_id` name the record, `link_path` its page. Read the record itself before you act: the notification is as old as its `created_at`.
+2. Act on each one. `object_type` and `object_id` name the record, `link_path` its page. When the first two are null, `link_path` opens the record, an approval item (`/approvals?…highlight=<approval id>`, for a discount or signature request) or only a list (an alert digest). Read the record itself before you act: the notification is as old as its `created_at`.
 3. Mark read only what you handled. Leave the rest unread and tell the user what is left.
 
 - `--since <latest_cursor>` is a shortcut to what arrived after your last look. It can miss a notification that was saved late, so the unread list is the work list.
